@@ -1,0 +1,140 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidPriority(data) {
+      return data.slot is int && data.slot >= 0 && data.slot <= 2 &&
+             data.text is string && data.text.size() <= 300 &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+             data.timeSlot is string && data.timeSlot.size() <= 40 &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.completed is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyNote(data) {
+      return data.content is string && data.content.size() <= 50000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAiPlan(data) {
+      return data.summary is string && data.summary.size() <= 1500 &&
+             data.keyTakeaways is list && data.keyTakeaways.size() <= 20 &&
+             (data.keyTakeaways.size() == 0 || data.keyTakeaways[0] is string) &&
+             data.extractedTasks is list && data.extractedTasks.size() <= 30 &&
+             (data.extractedTasks.size() == 0 || data.extractedTasks[0] is map) &&
+             data.timeBlocks is list && data.timeBlocks.size() <= 30 &&
+             (data.timeBlocks.size() == 0 || data.timeBlocks[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      // Top 3 Priorities
+      match /priorities/{priorityId} {
+        allow get: if isOwner(userId) && isValidId(priorityId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(priorityId) &&
+                         incoming().keys().hasAll(['slot', 'text', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['slot', 'text', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidPriority(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(priorityId) &&
+                         isValidPriority(incoming()) &&
+                         incoming().slot == existing().slot &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(priorityId);
+      }
+
+      // Time-Blocked Tasks
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['title', 'timeSlot', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'timeSlot', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+                         isValidTask(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTask(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'timeSlot', 'priority', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // Daily Scratchpad Note
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['content', 'createdAt', 'updatedAt']) &&
+                         isValidDailyNote(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidDailyNote(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // Latest AI Organized Plan
+      match /aiPlans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         incoming().keys().hasAll(['summary', 'keyTakeaways', 'extractedTasks', 'timeBlocks', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['summary', 'keyTakeaways', 'extractedTasks', 'timeBlocks', 'createdAt', 'updatedAt']) &&
+                         isValidAiPlan(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(planId) &&
+                         isValidAiPlan(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'keyTakeaways', 'extractedTasks', 'timeBlocks', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+    }
+  }
+}

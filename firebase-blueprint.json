@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "Priority": {
+      "title": "Priority",
+      "description": "One of the user's Top 3 daily priorities (slots 0, 1, or 2).",
+      "type": "object",
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "description": "Zero-based priority slot index (0, 1, or 2)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Priority description text (0 to 300 characters)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the priority has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on every write via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["slot", "text", "completed", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A time-blocked daily task belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Task title (1 to 300 characters)."
+        },
+        "timeSlot": {
+          "type": "string",
+          "description": "Optional time slot label such as 09:00 AM (0 to 40 characters)."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW"],
+          "description": "Task priority level."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the task is completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on every write via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["title", "timeSlot", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "DailyNote": {
+      "title": "DailyNote",
+      "description": "The user's markdown-friendly daily scratchpad notes.",
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "Raw markdown notes text (0 to 50000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on every write via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["content", "createdAt", "updatedAt"]
+    },
+    "AiPlan": {
+      "title": "AiPlan",
+      "description": "The latest Gemini-generated plan summary, takeaways, extracted tasks, and time blocks.",
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "Concise overview of the day's focus (0 to 1500 characters)."
+        },
+        "keyTakeaways": {
+          "type": "array",
+          "description": "Up to 20 takeaway strings."
+        },
+        "extractedTasks": {
+          "type": "array",
+          "description": "Up to 30 suggested task maps with title, priority, and timeSlot."
+        },
+        "timeBlocks": {
+          "type": "array",
+          "description": "Up to 30 schedule block maps with timeSlot, activity, and note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on creation via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on every write via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["summary", "keyTakeaways", "extractedTasks", "timeBlocks", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/priorities/{priorityId}": {
+      "schema": { "$ref": "#/entities/Priority" },
+      "description": "Top 3 daily priorities for the authenticated user (doc IDs: slot_0, slot_1, slot_2)."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Time-blocked tasks for the authenticated user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/DailyNote" },
+      "description": "Daily scratchpad note document for the authenticated user (doc ID: daily)."
+    },
+    "/users/{userId}/aiPlans/{planId}": {
+      "schema": { "$ref": "#/entities/AiPlan" },
+      "description": "Latest AI organized plan for the authenticated user (doc ID: latest)."
+    }
+  }
+}

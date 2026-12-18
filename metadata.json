@@ -1,0 +1,6 @@
+{
+  "name": "DayNote",
+  "description": "A clean, distraction-free daily work plan and notes app with top 3 priorities, time-blocked tasks, progress tracking, Markdown export, and Gemini AI organization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
